@@ -248,4 +248,210 @@ function renderReport(tc){
       <div class="stat-grid">
         <div class="stat-item" style="border-left:3px solid #22c55e"><div class="stat-label">出勤</div><div class="stat-value">${s.present} 天</div></div>
         <div class="stat-item" style="border-left:3px solid #f59e0b"><div class="stat-label">請假</div><div class="stat-value">${s.leave} 天</div></div>
-        <div class="stat-item" style="border-left:3px solid #ef4444"><div class="stat-
+        <div class="stat-item" style="border-left:3px solid #ef4444"><div class="stat-label">缺勤</div><div class="stat-value">${s.absent} 天</div></div>
+        <div class="stat-item" style="border-left:3px solid #8b5cf6"><div class="stat-label">加給</div><div class="stat-value">NT$ ${s.bonus.toLocaleString()}</div></div>
+      </div>
+      <div class="total-box">
+        <div class="total-label">本期應付薪資</div>
+        <div class="total-amount">NT$ ${s.wage.toLocaleString()}</div>
+        <div class="total-detail">${s.present}天 × NT$${emp.dailyWage.toLocaleString()} + 加給NT$${s.bonus.toLocaleString()}</div>
+      </div>`;
+    grid.appendChild(div);
+  });
+  document.getElementById('grand-amt').textContent=`NT$ ${grand.toLocaleString()}`;
+}
+
+function renderHistory(tc){
+  const h=state.historyMonth;
+  tc.innerHTML=`
+  <div class="period-bar">
+    <label>選擇員工：</label>
+    <select id="h-emp"><option value="">-- 請選擇 --</option>${employees.map(e=>`<option value="${e.id}"${state.historyEmp===e.id?' selected':''}>${e.name}</option>`).join('')}</select>
+    <select id="h-year">${[2024,2025,2026].map(y=>`<option${y===h.year?' selected':''}>${y}年</option>`).join('')}</select>
+    <select id="h-month">${Array.from({length:12},(_,i)=>i+1).map(m=>`<option value="${m}"${m===h.month?' selected':''}>${m}月</option>`).join('')}</select>
+  </div>
+  <div id="history-body"></div>`;
+  document.getElementById('h-emp').onchange=e=>setState({historyEmp:parseInt(e.target.value)||null});
+  document.getElementById('h-year').onchange=e=>setState({historyMonth:{...state.historyMonth,year:parseInt(e.target.value)}});
+  document.getElementById('h-month').onchange=e=>setState({historyMonth:{...state.historyMonth,month:parseInt(e.target.value)}});
+  const body=document.getElementById('history-body');
+  if(!state.historyEmp){body.innerHTML='<div class="empty">請選擇員工查看歷史紀錄</div>';return;}
+  const emp=employees.find(e=>e.id===state.historyEmp);
+  const days=getDays(h.year,h.month);
+  const dates=Array.from({length:days},(_,i)=>`${h.year}-${String(h.month).padStart(2,'0')}-${String(i+1).padStart(2,'0')}`);
+  let tp=0,tl=0,ta=0,tb=0;
+  let rows='';
+  dates.forEach(date=>{
+    const r=getRecord(date,state.historyEmp);
+    const st=r.status||'none';
+    if(st==='present')tp++;else if(st==='half')tp+=0.5;else if(st==='leave')tl++;else if(st==='absent')ta++;
+    tb+=Number(r.bonus||0);
+    rows+=`<div class="history-row">
+      <div class="history-date">${fmtDate(date)}</div>
+      <div class="badge" style="background:${STATUS_COLOR[st]}">${STATUS_LABEL[st]}</div>
+      ${r.bonus>0?`<div class="bonus-badge">加給 NT$${Number(r.bonus).toLocaleString()}</div>`:''}
+    </div>`;
+  });
+  body.innerHTML=`
+    <div style="font-weight:700;font-size:16px;margin-bottom:10px">${emp.name} — ${h.year}年${h.month}月</div>
+    <div class="card" style="padding:0;overflow:hidden">${rows}</div>
+    <div class="card" style="margin-top:12px">
+      <div class="stat-grid">
+        <div class="stat-item" style="border-left:3px solid #22c55e"><div class="stat-label">出勤天數</div><div class="stat-value">${tp} 天</div></div>
+        <div class="stat-item" style="border-left:3px solid #f59e0b"><div class="stat-label">請假天數</div><div class="stat-value">${tl} 天</div></div>
+        <div class="stat-item" style="border-left:3px solid #ef4444"><div class="stat-label">缺勤天數</div><div class="stat-value">${ta} 天</div></div>
+        <div class="stat-item" style="border-left:3px solid #8b5cf6"><div class="stat-label">加給合計</div><div class="stat-value">NT$${tb.toLocaleString()}</div></div>
+      </div>
+      <div class="total-box"><div class="total-label">月薪合計</div><div class="total-amount">NT$ ${(emp.dailyWage*tp+tb).toLocaleString()}</div></div>
+    </div>`;
+}
+
+function renderSite(tc){
+  const dayProjects=projects[state.selectedDate]||[];
+  tc.innerHTML=`
+  <div class="top-row">
+    <div class="date-row" style="margin:0">
+      <label>選擇日期：</label>
+      <input type="date" id="site-date" value="${state.selectedDate}"/>
+    </div>
+    <button class="btn-add" id="add-proj-btn">＋ 新增施工項目</button>
+  </div>
+  <div id="add-proj-form"></div>
+  <div id="proj-list"></div>`;
+  document.getElementById('site-date').onchange=e=>setState({selectedDate:e.target.value});
+  document.getElementById('add-proj-btn').onclick=()=>setState({showAddProject:true});
+  
+  const formDiv=document.getElementById('add-proj-form');
+  if(state.showAddProject){
+    // 表單：加入機械與租金輸入框
+    formDiv.innerHTML=`
+    <div class="card" style="margin-bottom:14px">
+      <div style="font-weight:700;font-size:15px;margin-bottom:12px">新增施工項目 — ${fmtDate(state.selectedDate)}</div>
+      <div class="form-group"><label>施工項目名稱*</label><input type="text" id="proj-name" value="${state.newProject.name}" placeholder="請輸入項目名稱"/></div>
+      <div class="form-group"><label>使用機械</label><input type="text" id="proj-machinery" value="${state.newProject.machinery||''}" placeholder="例如：怪手、吊車等..."/></div>
+      <div class="form-group"><label>機械租金 (NT$)</label><input type="number" id="proj-rent" value="${state.newProject.rent||''}" placeholder="0"/></div>
+      <div class="form-group"><label>工作內容描述</label><textarea id="proj-desc" rows="3" placeholder="請輸入描述" style="width:100%;resize:vertical">${state.newProject.desc}</textarea></div>
+      <div class="form-group">
+        <label>參與員工：</label>
+        <div style="display:flex;flex-wrap:wrap;gap:6px" id="member-btns">
+          ${employees.map(e=>`<button class="member-select-btn" data-eid="${e.id}" style="background:${state.newProject.members.includes(e.id)?'#1e40af':'#e2e8f0'};color:${state.newProject.members.includes(e.id)?'#fff':'#475569'}">${e.name}</button>`).join('')}
+        </div>
+      </div>
+      <div class="form-group">
+        <label>施工照片：</label>
+        <button class="photo-upload-btn" id="photo-btn">📷 上傳照片</button>
+        <input type="file" id="photo-input" accept="image/*" multiple style="display:none"/>
+        <div class="new-photos" id="new-photos">
+          ${state.newProject.photos.map((img,i)=>`<div class="new-photo-wrap"><img src="${img}"/><button class="del-photo" data-idx="${i}">✕</button></div>`).join('')}
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="save-proj">儲存</button> <button class="btn btn-secondary" id="cancel-proj">取消</button>
+      </div>
+    </div>`;
+    
+    document.getElementById('proj-name').oninput=e=>state.newProject.name=e.target.value;
+    document.getElementById('proj-machinery').oninput=e=>state.newProject.machinery=e.target.value;
+    document.getElementById('proj-rent').oninput=e=>state.newProject.rent=e.target.value;
+    document.getElementById('proj-desc').oninput=e=>state.newProject.desc=e.target.value;
+    
+    document.getElementById('photo-btn').onclick=()=>document.getElementById('photo-input').click();
+    document.getElementById('photo-input').onchange=e=>{
+      const files=Array.from(e.target.files);
+      Promise.all(files.map(f=>new Promise(res=>{const r=new FileReader();r.onload=ev=>res(ev.target.result);r.readAsDataURL(f)}))).then(imgs=>{
+        state.newProject.photos=[...state.newProject.photos,...imgs];render();
+      });
+    };
+    document.querySelectorAll('.member-select-btn').forEach(btn=>{
+      btn.onclick=()=>{
+        const eid=parseInt(btn.dataset.eid);
+        const m=state.newProject.members;
+        state.newProject.members=m.includes(eid)?m.filter(x=>x!==eid):[...m,eid];render();
+      };
+    });
+    document.querySelectorAll('.del-photo').forEach(btn=>{
+      btn.onclick=()=>{state.newProject.photos=state.newProject.photos.filter((_,j)=>j!==parseInt(btn.dataset.idx));render();};
+    });
+    
+    // 儲存邏輯：一併把機械與租金存進 localStorage
+    document.getElementById('save-proj').onclick=()=>{
+      const name=document.getElementById('proj-name').value.trim();
+      const desc=document.getElementById('proj-desc').value;
+      const machinery=document.getElementById('proj-machinery').value.trim();
+      const rent=parseInt(document.getElementById('proj-rent').value)||0;
+      
+      if(!name)return alert('請輸入項目名稱');
+      if(!projects[state.selectedDate])projects[state.selectedDate]=[];
+      projects[state.selectedDate].push({
+        id:Date.now(), name, desc, machinery, rent, 
+        members:[...state.newProject.members], 
+        photos:[...state.newProject.photos]
+      });
+      save();
+      setState({showAddProject:false,newProject:{name:'',desc:'',members:[],photos:[],machinery:'',rent:''}});
+    };
+    document.getElementById('cancel-proj').onclick=()=>setState({showAddProject:false,newProject:{name:'',desc:'',members:[],photos:[],machinery:'',rent:''}});
+  }
+  
+  const listDiv=document.getElementById('proj-list');
+  if(dayProjects.length===0&&!state.showAddProject){listDiv.innerHTML='<div class="empty">此日期尚無施工項目紀錄</div>';return;}
+  
+  // 顯示清單：加入機械與租金的畫面渲染
+  dayProjects.forEach(proj=>{
+    const div=document.createElement('div');div.className='project-card';
+    const memberTags=proj.members.map(id=>{const e=employees.find(x=>x.id===id);return e?`<span class="member-tag">${e.name}</span>`:''}).join('');
+    const isView=state.viewProject===proj.id;
+    
+    div.innerHTML=`
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px">
+        <div class="project-title">🏗️ ${proj.name}</div>
+        <button class="btn btn-secondary" style="padding:4px 12px;font-size:12px" data-pid="${proj.id}">${isView?'收起':'詳情'}</button>
+      </div>
+      ${proj.machinery?`<div class="project-desc" style="color:#0369a1;font-weight:600;margin-bottom:4px">🚜 使用機械：${proj.machinery} (租金：NT$ ${proj.rent?proj.rent.toLocaleString():'0'})</div>`:''}
+      ${proj.desc?`<div class="project-desc">${proj.desc}</div>`:''}
+      ${memberTags?`<div class="member-tags">${memberTags}</div>`:''}
+      ${proj.photos.length>0?`<div style="font-size:12px;color:#94a3b8">📷 ${proj.photos.length} 張照片</div>`:''}
+      ${isView&&proj.photos.length>0?`<div class="photo-grid">${proj.photos.map(img=>`<img src="${img}" onclick="window.open('${img}')"/>`).join('')}</div>`:''}`;
+    div.querySelector('button').onclick=()=>setState({viewProject:isView?null:proj.id});
+    listDiv.appendChild(div);
+  });
+}
+
+function renderSettings(tc){
+  tc.innerHTML='<div class="grid" id="settings-grid"></div>';
+  const grid=document.getElementById('settings-grid');
+  employees.forEach(emp=>{
+    const div=document.createElement('div');div.className='card';
+    if(state.editEmp&&state.editEmp.id===emp.id){
+      div.innerHTML=`
+        <div class="edit-form">
+          <input type="text" id="edit-name" value="${state.editEmp.name}"/>
+          <div class="edit-row"><label>日薪 NT$</label><input type="number" id="edit-wage" value="${state.editEmp.dailyWage}"/></div>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="save-emp-${emp.id}">儲存</button> <button class="btn btn-secondary" id="cancel-emp">取消</button>
+          </div>
+        </div>`;
+      div.querySelector(`#save-emp-${emp.id}`).onclick=()=>{
+        const name=document.getElementById('edit-name').value.trim();
+        const wage=parseInt(document.getElementById('edit-wage').value)||0;
+        if(!name)return;
+        employees=employees.map(e=>e.id===emp.id?{...e,name,dailyWage:wage}:e);
+        save();setState({editEmp:null});
+      };
+      div.querySelector('#cancel-emp').onclick=()=>setState({editEmp:null});
+    } else {
+      div.innerHTML=`
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><div class="emp-name">${emp.name}</div><div class="emp-wage" style="margin-top:2px">日薪 NT$ ${emp.dailyWage.toLocaleString()}</div></div>
+          <button class="btn" style="background:#eff6ff;color:#1e40af" data-eid="${emp.id}">編輯</button>
+        </div>`;
+      div.querySelector('button').onclick=()=>setState({editEmp:{...emp}});
+    }
+    grid.appendChild(div);
+  });
+}
+
+render();
+</script>
+</body>
+</html>
