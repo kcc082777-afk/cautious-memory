@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="出勤管理"/>
+<title>員工出勤薪資管理系統</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,sans-serif;background:#f1f5f9;min-height:100vh}
+.header{background:#1e40af;color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between}
+.header h1{font-size:17px;font-weight:700}
+.header .sub{font-size:11px;opacity:.8;margin-top:2px}
+.header .today{font-size:12px;opacity:.9}
+.tabs{display:flex;background:#fff;border-bottom:2px solid #e2e8f0;overflow-x:auto}
+.tab{flex:1;padding:11px 0;border:none;background:transparent;color:#64748b;font-weight:400;border-bottom:3px solid transparent;cursor:pointer;font-size:12px;white-space:nowrap;min-width:60px}
+.tab.active{background:#eff6ff;color:#1e40af;font-weight:700;border-bottom:3px solid #1e40af}
+.content{padding:14px}
+.card{background:#fff;border-radius:12px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.08);margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.emp-card{background:#fff;border-radius:12px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.emp-name{font-weight:700;font-size:15px}
+.emp-wage{font-size:12px;color:#94a3b8}
+.status-btn{border:none;border-radius:20px;padding:6px 16px;font-weight:700;font-size:13px;cursor:pointer;color:#fff}
+.bonus-row{display:flex;align-items:center;gap:8px;margin-top:10px}
+.bonus-row label{font-size:13px;color:#64748b;white-space:nowrap}
+.bonus-row input{flex:1;padding:5px 8px;border-radius:8px;border:1px solid #e2e8f0;font-size:14px}
+.hint{margin-top:6px;font-size:11px;color:#94a3b8}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.stat-item{background:#f8fafc;border-radius:8px;padding:8px 10px}
+.stat-label{font-size:11px;color:#94a3b8;margin-bottom:2px}
+.stat-value{font-weight:700;font-size:14px;color:#1e293b}
+.total-box{background:#eff6ff;border-radius:10px;padding:10px 14px;text-align:center}
+.total-label{font-size:12px;color:#3b82f6;font-weight:600;margin-bottom:2px}
+.total-amount{font-size:22px;font-weight:800;color:#1e40af}
+.total-detail{font-size:11px;color:#93c5fd;margin-top:2px}
+.grand-total{background:#1e40af;color:#fff;border-radius:12px;padding:16px;margin-top:16px;text-align:center}
+.grand-total .label{font-size:14px;opacity:.85;margin-bottom:4px}
+.grand-total .amount{font-size:28px;font-weight:800}
+.period-bar{background:#fff;border-radius:12px;padding:12px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.period-bar label{font-size:14px;font-weight:600;color:#475569}
+select,input[type=date],input[type=number],input[type=text],textarea{padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;font-size:14px}
+.history-row{display:flex;align-items:center;padding:10px 14px;border-bottom:1px solid #f1f5f9;gap:12px}
+.history-date{font-size:13px;color:#475569;min-width:90px}
+.badge{border-radius:12px;padding:3px 12px;font-size:12px;font-weight:700;color:#fff;text-align:center;min-width:48px}
+.bonus-badge{font-size:12px;color:#8b5cf6;font-weight:600}
+.project-card{background:#fff;border-radius:12px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.08);margin-bottom:12px}
+.project-title{font-weight:700;font-size:15px;color:#1e293b;margin-bottom:6px}
+.project-desc{font-size:13px;color:#64748b;margin-bottom:8px}
+.member-tags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.member-tag{background:#eff6ff;color:#1e40af;border-radius:12px;padding:2px 10px;font-size:12px;font-weight:600}
+.photo-grid{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.photo-grid img{width:90px;height:90px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0}
+.btn{border:none;border-radius:8px;padding:8px 16px;cursor:pointer;font-weight:600;font-size:13px}
+.btn-primary{background:#1e40af;color:#fff}
+.btn-secondary{background:#e2e8f0;color:#475569}
+.btn-add{background:#1e40af;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-weight:700;font-size:13px;cursor:pointer}
+.form-group{margin-bottom:10px}
+.form-group label{display:block;font-size:13px;font-weight:600;color:#475569;margin-bottom:5px}
+.form-group input,.form-group textarea{width:100%}
+.member-select-btn{padding:5px 12px;border-radius:20px;font-size:13px;cursor:pointer;border:none;font-weight:600}
+.empty{text-align:center;color:#94a3b8;padding:40px;font-size:15px}
+.edit-form input{width:100%;margin-bottom:8px}
+.edit-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.edit-row label{font-size:13px;color:#64748b;white-space:nowrap}
+.edit-row input{flex:1}
+.btn-row{display:flex;gap:8px}
+.btn-row .btn{flex:1;padding:8px 0;text-align:center}
+.date-row{margin-bottom:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.date-row label{font-size:14px;color:#475569;font-weight:600}
+.top-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.photo-upload-btn{background:#f1f5f9;border:1px dashed #94a3b8;border-radius:8px;padding:8px 16px;cursor:pointer;font-size:13px;color:#64748b}
+.new-photo-wrap{position:relative;display:inline-block}
+.new-photo-wrap img{width:70px;height:70px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0}
+.del-photo{position:absolute;top:-6px;right:-6px;background:#ef4444;color:#fff;border:none;border-radius:50%;width:18px;height:18px;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.new-photos{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const EMPLOYEES_KEY='att_employees';
+const RECORDS_KEY='att_records';
+const PROJECTS_KEY='att_projects';
+
+const DEFAULT_EMP=[
+  {id:1,name:'員工A',dailyWage:1200},
+  {id:2,name:'員工B',dailyWage:1500},
+  {id:3,name:'員工C',dailyWage:1300},
+  {id:4,name:'員工D',dailyWage:1100},
+  {id:5,name:'員工E',dailyWage:1400},
+  {id:6,name:'員工F',dailyWage:1250},
+  {id:7,name:'員工G',dailyWage:1600},
+  {id:8,name:'員工H',dailyWage:1350},
+];
+
+const STATUS_ORDER=['none','present','half','leave','absent'];
+const STATUS_LABEL={none:'未記錄',present:'出勤',half:'半天',leave:'請假',absent:'缺勤'};
+const STATUS_COLOR={none:'#94a3b8',present:'#22c55e',half:'#06b6d4',leave:'#f59e0b',absent:'#ef4444'};
+
+let employees=JSON.parse(localStorage.getItem(EMPLOYEES_KEY)||'null')||DEFAULT_EMP;
+let records=JSON.parse(localStorage.getItem(RECORDS_KEY)||'{}');
+let projects=JSON.parse(localStorage.getItem(PROJECTS_KEY)||'{}');
+
+function save(){
+  localStorage.setItem(EMPLOYEES_KEY,JSON.stringify(employees));
+  localStorage.setItem(RECORDS_KEY,JSON.stringify(records));
+  localStorage.setItem(PROJECTS_KEY,JSON.stringify(projects));
+}
+
+function today(){return new Date().toISOString().slice(0,10)}
+function fmtDate(s){if(!s)return'';const[y,m,d]=s.split('-');return`${y}年${m}月${d}日`}
+function getDays(y,m){return new Date(y,m,0).getDate()}
+function periodDates(y,m,h){
+  const s=h===1?1:16,e=h===1?15:getDays(y,m);
+  const r=[];
+  for(let d=s;d<=e;d++)r.push(`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`);
+  return r;
+}
+function nowPeriod(){
+  const n=new Date(),d=n.getDate();
+  return{year:n.getFullYear(),month:n.getMonth()+1,half:d<=15?1:2};
+}
+function getRecord(date,eid){return(records[date]&&records[date][eid])||{status:'none',bonus:0}}
+function setRecord(date,eid,field,val){
+  if(!records[date])records[date]={};
+  if(!records[date][eid])records[date][eid]={status:'none',bonus:0};
+  records[date][eid][field]=val;save();
+}
+function calcSummary(eid,dates){
+  let present=0,leave=0,absent=0,bonus=0;
+  dates.forEach(date=>{
+    const r=getRecord(date,eid);
+    if(r.status==='present')present++;
+    else if(r.status==='half')present+=0.5;
+    else if(r.status==='leave')leave++;
+    else if(r.status==='absent')absent++;
+    bonus+=Number(r.bonus||0);
+  });
+  const emp=employees.find(e=>e.id===eid);
+  return{present,leave,absent,bonus,wage:emp?emp.dailyWage*present+bonus:0};
+}
+
+// State (加入 machinery 與 rent)
+let state={
+  tab:'attendance',
+  selectedDate:today(),
+  period:nowPeriod(),
+  historyEmp:null,
+  historyMonth:{year:new Date().getFullYear(),month:new Date().getMonth()+1},
+  editEmp:null,
+  showAddProject:false,
+  viewProject:null,
+  newProject:{name:'',desc:'',members:[],photos:[], machinery:'', rent:''},
+};
+
+function setState(patch){Object.assign(state,patch);render()}
+
+function render(){
+  const app=document.getElementById('app');
+  const per=state.period;
+  const perLabel=`${per.year}年${per.month}月 ${per.half===1?'上半月 (1~15日)':'下半月 (16~月底)'}`;
+  app.innerHTML=`
+  <div class="header">
+    <div><div class="header h1" style="font-size:17px;font-weight:700">📋 出勤薪資管理系統</div><div class="sub">${perLabel}</div></div>
+    <div class="today">今日：${today()}</div>
+  </div>
+  <div class="tabs">
+    ${[['attendance','📅 出勤'],['report','📊 結算'],['history','📁 歷史'],['site','🏗️ 施工'],['settings','⚙️ 設定']].map(([k,l])=>`<button class="tab${state.tab===k?' active':''}">${l}</button>`).join('')}
+  </div>
+  <div class="content" id="tab-content"></div>`;
+  
+  app.querySelectorAll('.tab').forEach((btn,i)=>{
+    const keys=['attendance','report','history','site','settings'];
+    btn.onclick=()=>setState({tab:keys[i]});
+  });
+  const tc=document.getElementById('tab-content');
+  if(state.tab==='attendance')renderAttendance(tc);
+  else if(state.tab==='report')renderReport(tc);
+  else if(state.tab==='history')renderHistory(tc);
+  else if(state.tab==='site')renderSite(tc);
+  else if(state.tab==='settings')renderSettings(tc);
+}
+
+function renderAttendance(tc){
+  tc.innerHTML=`
+  <div class="date-row">
+    <label>選擇日期：</label>
+    <input type="date" id="sel-date" value="${state.selectedDate}"/>
+  </div>
+  <div class="grid" id="emp-grid"></div>`;
+  document.getElementById('sel-date').onchange=e=>setState({selectedDate:e.target.value});
+  const grid=document.getElementById('emp-grid');
+  employees.forEach(emp=>{
+    const rec=getRecord(state.selectedDate,emp.id);
+    const st=rec.status||'none';
+    const color=STATUS_COLOR[st];
+    const div=document.createElement('div');
+    div.className='emp-card';
+    div.style.borderLeft=`5px solid ${color}`;
+    div.innerHTML=`
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div><div class="emp-name">${emp.name}</div><div class="emp-wage">日薪 NT$ ${emp.dailyWage.toLocaleString()}</div></div>
+        <button class="status-btn" style="background:${color}" data-eid="${emp.id}">${STATUS_LABEL[st]}</button>
+      </div>
+      <div class="bonus-row">
+        <label>加給 NT$</label>
+        <input type="number" min="0" value="${rec.bonus||''}" placeholder="0" data-eid="${emp.id}" class="bonus-input"/>
+      </div>
+      <div class="hint">點擊切換：未記錄→出勤→半天→請假→缺勤</div>`;
+    div.querySelector('.status-btn').onclick=()=>{
+      const cur=getRecord(state.selectedDate,emp.id).status||'none';
+      const idx=STATUS_ORDER.indexOf(cur);
+      const next=STATUS_ORDER[(idx+1)%STATUS_ORDER.length];
+      setRecord(state.selectedDate,emp.id,'status',next);render();
+    };
+    div.querySelector('.bonus-input').onchange=e=>{
+      setRecord(state.selectedDate,emp.id,'bonus',Number(e.target.value));
+    };
+    grid.appendChild(div);
+  });
+}
+
+function renderReport(tc){
+  const p=state.period;
+  tc.innerHTML=`
+  <div class="period-bar">
+    <label>結算期間：</label>
+    <select id="p-year">${[2024,2025,2026].map(y=>`<option${y===p.year?' selected':''}>${y}年</option>`).join('')}</select>
+    <select id="p-month">${Array.from({length:12},(_,i)=>i+1).map(m=>`<option value="${m}"${m===p.month?' selected':''}>${m}月</option>`).join('')}</select>
+    <select id="p-half"><option value="1"${p.half===1?' selected':''}>上半月</option><option value="2"${p.half===2?' selected':''}>下半月</option></select>
+  </div>
+  <div class="grid" id="rep-grid"></div>
+  <div class="grand-total"><div class="label">本期總薪資支出</div><div class="amount" id="grand-amt"></div></div>`;
+  document.getElementById('p-year').onchange=e=>setState({period:{...state.period,year:parseInt(e.target.value)}});
+  document.getElementById('p-month').onchange=e=>setState({period:{...state.period,month:parseInt(e.target.value)}});
+  document.getElementById('p-half').onchange=e=>setState({period:{...state.period,half:parseInt(e.target.value)}});
+  const dates=periodDates(p.year,p.month,p.half);
+  const grid=document.getElementById('rep-grid');
+  let grand=0;
+  employees.forEach(emp=>{
+    const s=calcSummary(emp.id,dates);grand+=s.wage;
+    const div=document.createElement('div');div.className='card';
+    div.innerHTML=`
+      <div style="font-weight:700;font-size:15px;margin-bottom:10px">${emp.name}</div>
+      <div class="stat-grid">
+        <div class="stat-item" style="border-left:3px solid #22c55e"><div class="stat-label">出勤</div><div class="stat-value">${s.present} 天</div></div>
+        <div class="stat-item" style="border-left:3px solid #f59e0b"><div class="stat-label">請假</div><div class="stat-value">${s.leave} 天</div></div>
+        <div class="stat-item" style="border-left:3px solid #ef4444"><div class="stat-
